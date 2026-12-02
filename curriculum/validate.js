@@ -39,20 +39,48 @@ const ENRICHMENT_FIELDS = [
   'metadata',
 ];
 
-function loadSubjects() {
+function hasText(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function loadSubjects(errors) {
   const files = readdirSync(__dirname).filter(f => f.endsWith('.json') && !f.includes('schema'));
-  return files
-    .map(f => {
-      const raw = readFileSync(join(__dirname, f), 'utf-8');
-      const data = JSON.parse(raw);
-      return { file: f, ...data };
-    })
-    .filter(s => s.id && Array.isArray(s.concepts));
+  const subjects = [];
+  for (const file of files) {
+    let data;
+    try {
+      data = JSON.parse(readFileSync(join(__dirname, file), 'utf-8'));
+    } catch {
+      errors.push(`${file}: invalid JSON or unreadable subject file`);
+      continue;
+    }
+    if (!data || ![data.id, data.name, data.description].every(hasText) ||
+        !Array.isArray(data.concepts)) {
+      errors.push(`${file}: subject requires an id, name, description, and concepts array`);
+      continue;
+    }
+    const concepts = data.concepts.filter((concept, index) => {
+      const valid = concept &&
+        [concept.id, concept.name, concept.description].every(hasText) &&
+        Number.isInteger(concept.level) && concept.level >= 0 &&
+        Array.isArray(concept.prerequisites) && concept.prerequisites.every(hasText);
+      if (!valid) {
+        errors.push(`${file}: concept at index ${index} requires an id, name, description, nonnegative integer level, and prerequisites array of strings`);
+      }
+      return valid;
+    });
+    subjects.push({ ...data, concepts, file });
+  }
+  return subjects;
 }
 
 function validate() {
-  const subjects = loadSubjects();
   const errors = [];
+  const subjects = loadSubjects(errors);
+  if (errors.length) {
+    console.error(errors.join('\n'));
+    process.exit(1);
+  }
   const warnings = [];
 
   // ── Build global concept map ────────────────────────────────────────────────
