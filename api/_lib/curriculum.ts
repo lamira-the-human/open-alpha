@@ -129,6 +129,9 @@ function loadSubjects(): Subject[] {
 
 // Load once at startup
 export const subjects: Subject[] = loadSubjects();
+const conceptLevels = new Map(subjects.flatMap(subject =>
+  subject.concepts.map(concept => [concept.id, concept.gradeLevel] as const)
+));
 
 export function getSubject(subjectId: string): Subject | undefined {
   return subjects.find(s => s.id === subjectId);
@@ -155,38 +158,25 @@ export function getNextConcept(
   gradeLevel: number
 ): Concept | undefined {
   const availableConcepts = getConceptsForGrade(subjectId, gradeLevel);
+  const completed = new Set(completedConceptIds);
+  const subjectHasProgress = getSubject(subjectId)?.concepts.some(concept => completed.has(concept.id));
 
-  // If student has no progress, start them at their grade level (not kindergarten)
-  if (completedConceptIds.length === 0) {
-    // First, try to find a concept AT their grade level
-    const gradeAppropriate = availableConcepts.find(concept => {
-      if (concept.gradeLevel !== gradeLevel) return false;
-      // Check if all prerequisites are below their grade (assumed mastered)
-      return concept.prerequisites.every(prereqId => {
-        const prereq = availableConcepts.find(c => c.id === prereqId);
-        return prereq && prereq.gradeLevel < gradeLevel;
-      });
+  if (!subjectHasProgress) {
+    const canStart = (concept: Concept) => concept.prerequisites.every(id => {
+      const level = conceptLevels.get(id);
+      return completed.has(id) || (level !== undefined && level < gradeLevel);
     });
 
+    // Prefer the learner's current grade, including prerequisites from other subjects.
+    const gradeAppropriate = availableConcepts.find(concept => concept.gradeLevel === gradeLevel && canStart(concept));
     if (gradeAppropriate) return gradeAppropriate;
 
-    // If no concept at exact grade level, find the highest grade concept they can start
-    const sortedByGrade = [...availableConcepts]
-      .sort((a, b) => b.gradeLevel - a.gradeLevel);
-
-    return sortedByGrade.find(concept => {
-      return concept.prerequisites.every(prereqId => {
-        const prereq = availableConcepts.find(c => c.id === prereqId);
-        return prereq && prereq.gradeLevel < gradeLevel;
-      });
-    });
+    return [...availableConcepts].sort((a, b) => b.gradeLevel - a.gradeLevel).find(canStart);
   }
 
-  // If they have progress, use normal progression logic
-  return availableConcepts.find(concept => {
-    if (completedConceptIds.includes(concept.id)) return false;
-    return concept.prerequisites.every(prereq => completedConceptIds.includes(prereq));
-  });
+  return availableConcepts.find(concept =>
+    !completed.has(concept.id) && concept.prerequisites.every(id => completed.has(id))
+  );
 }
 
 // ── On-demand lesson resolution ──────────────────────────────────────────────
