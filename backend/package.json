@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "db:setup": "tsx src/scripts/setup-db.ts",
     "lint": "eslint src --ext .ts",
-    "test": "vitest"
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@atxp/client": "^0.10.5",
