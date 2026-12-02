@@ -30,8 +30,8 @@ export async function GET(request: Request) {
     }
 
     const progressResult = await executeSql<Progress>(
-      'SELECT concept_id FROM progress WHERE student_id = $1 AND subject = $2 AND mastery_score >= 80',
-      [auth.userId, subject]
+      'SELECT concept_id FROM progress WHERE student_id = $1 AND mastery_score >= 80',
+      [auth.userId]
     );
 
     const completedIds = progressResult.rows.map(p => p.concept_id);
