@@ -58,19 +58,21 @@ export default function StudentDashboard() {
     setError(null);
     setLoading(true);
     try {
-      const [summaryRes, activityRes, reviewRes, gamRes] = await Promise.all([
-        fetch('/api/progress/summary', {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        fetch('/api/progress/activity/recent', {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        fetch('/api/progress/review', {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
-        fetch('/api/progress/gamification', {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
+      const headers = { Authorization: `Bearer ${token}` };
+      async function optionalData<T>(url: string): Promise<T | null> {
+        try {
+          const response = await fetch(url, { headers });
+          return response.ok ? await response.json() : null;
+        } catch {
+          return null;
+        }
+      }
+
+      const [summaryRes, activityRes, reviewData, gamData] = await Promise.all([
+        fetch('/api/progress/summary', { headers }),
+        fetch('/api/progress/activity/recent', { headers }),
+        optionalData<{ review: ReviewItem[] }>('/api/progress/review'),
+        optionalData<Gamification>('/api/progress/gamification'),
       ]);
 
       if (!summaryRes.ok || !activityRes.ok) {
@@ -79,12 +81,9 @@ export default function StudentDashboard() {
 
       const summaryData = await summaryRes.json();
       const activityData = await activityRes.json();
-      const reviewData = reviewRes.ok ? await reviewRes.json() : { review: [] };
-      const gamData = gamRes.ok ? await gamRes.json() : null;
-
       setSummary(summaryData.summary);
       setRecentActivity(activityData.recentProgress || []);
-      setReviewQueue(reviewData.review || []);
+      setReviewQueue(reviewData?.review || []);
       setGamification(gamData && gamData.xp !== undefined ? gamData : null);
 
       // Check if student has set up interests
