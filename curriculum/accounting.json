@@ -86,6 +86,15 @@
       "description": "End-of-period adjustments for prepaid expenses, unearned revenue, depreciation, and accruals.",
       "prerequisites": ["acct-accrual-vs-cash"],
       "level": 16
+    },
+    {
+      "id": "acct-bank-reconciliation",
+      "name": "Bank Reconciliation",
+      "description": "Match a cash ledger against a statement for the same date, distinguish outstanding payments and deposits in transit from omitted entries or errors, and explain why the adjusted balances should agree.",
+      "prerequisites": [
+        "acct-general-ledger"
+      ],
+      "level": 15
     }
   ]
 }
