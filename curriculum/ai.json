@@ -56,7 +56,7 @@
       "id": "ai-prompting",
       "name": "Prompt Engineering",
       "description": "Crafting effective prompts. System prompts, few-shot examples, chain-of-thought, and common pitfalls.",
-      "prerequisites": ["ai-llms"],
+      "prerequisites": ["ai-what-is-ai"],
       "level": 14
     },
     {
