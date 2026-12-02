@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../App';
 import Spinner from './Spinner';
 
@@ -28,6 +28,9 @@ export default function Quiz({ subject, conceptId, conceptName, onComplete, onCa
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const submitting = useRef(false);
 
   useEffect(() => {
     fetchQuiz();
@@ -75,8 +78,13 @@ export default function Quiz({ subject, conceptId, conceptName, onComplete, onCa
   }
 
   async function submitResults(score: number) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setSaving(true);
+    setSaveError(false);
+
     try {
-      await fetch('/api/tutor/quiz/submit', {
+      const response = await fetch('/api/tutor/quiz/submit', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -90,8 +98,16 @@ export default function Quiz({ subject, conceptId, conceptName, onComplete, onCa
           correctAnswers: correctCount,
         }),
       });
-    } catch (error) {
-      console.error('Failed to submit results:', error);
+      if (!response.ok) {
+        setSaveError(true);
+        return;
+      }
+      setFinished(true);
+    } catch {
+      setSaveError(true);
+    } finally {
+      submitting.current = false;
+      setSaving(false);
     }
   }
 
@@ -137,8 +153,7 @@ export default function Quiz({ subject, conceptId, conceptName, onComplete, onCa
     } else {
       // Quiz complete - correctCount already includes the last answer from handleAnswer
       const score = Math.round((correctCount / questions.length) * 100);
-      setFinished(true);
-      submitResults(score);
+      void submitResults(score);
     }
   }
 
@@ -329,9 +344,10 @@ export default function Quiz({ subject, conceptId, conceptName, onComplete, onCa
       )}
 
       {/* Next Button */}
+      {saveError && <p role="alert">Your quiz results could not be saved. You can retry without answering again.</p>}
       {showExplanation && (
-        <button onClick={handleNext} className="btn btn-primary" style={{ alignSelf: 'flex-end' }}>
-          {currentIndex < questions.length - 1 ? 'Next Question' : 'See Results'}
+        <button onClick={handleNext} disabled={saving} className="btn btn-primary" style={{ alignSelf: 'flex-end' }}>
+          {saving ? 'Saving Results…' : saveError ? 'Retry Saving' : currentIndex < questions.length - 1 ? 'Next Question' : 'See Results'}
         </button>
       )}
     </div>
