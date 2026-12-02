@@ -121,6 +121,15 @@
       "description": "Geology, astronomy, and environmental science",
       "prerequisites": ["sci-chemistry", "sci-physics"],
       "level": 12
+    },
+    {
+      "id": "sci-repeated-measurements",
+      "name": "Repeated Measurements",
+      "description": "Choose a consistent unit and method, record repeated measurements of the same quantity, and describe variation between the readings. Distinguish an observation from an explanation of why readings differ.",
+      "prerequisites": [
+        "sci-senses"
+      ],
+      "level": 4
     }
   ]
 }
