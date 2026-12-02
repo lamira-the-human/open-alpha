@@ -16,7 +16,7 @@
     "build:vercel": "cd frontend && npm run build",
     "db:setup": "npm run db:setup --workspace=backend",
     "lint": "npm run lint --workspaces",
-    "test": "npm run test --workspaces"
+    "test": "npm run test --workspaces --if-present"
   },
   "dependencies": {
     "@libsql/client": "^0.14.0",
