@@ -114,6 +114,15 @@
       "description": "Combining multiple sources to form conclusions",
       "prerequisites": ["read-literary-criticism"],
       "level": 12
+    },
+    {
+      "id": "read-evidence-for-inference",
+      "name": "Text Evidence for Inferences",
+      "description": "Identify a detail that directly supports an inference, quote or paraphrase it accurately, and explain how it supports the claim. Distinguish relevant evidence from details that merely share the topic.",
+      "prerequisites": [
+        "read-inference"
+      ],
+      "level": 6
     }
   ]
 }
