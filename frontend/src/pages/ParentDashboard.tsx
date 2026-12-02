@@ -51,12 +51,22 @@ interface Analytics {
   recommendations: Recommendation[];
 }
 
+interface ChildResult<T> {
+  childId: number;
+  token: string | null;
+  value: T;
+}
+
 export default function ParentDashboard() {
   const { token } = useAuth();
   const [children, setChildren] = useState<Child[]>([]);
   const [selectedChild, setSelectedChild] = useState<Child | null>(null);
-  const [childProgress, setChildProgress] = useState<SubjectSummary[]>([]);
-  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [progressResult, setProgressResult] = useState<ChildResult<SubjectSummary[]> | null>(null);
+  const [analyticsResult, setAnalyticsResult] = useState<ChildResult<Analytics> | null>(null);
+  const childProgress = progressResult?.childId === selectedChild?.id && progressResult?.token === token
+    ? progressResult.value : [];
+  const analytics = analyticsResult?.childId === selectedChild?.id && analyticsResult?.token === token
+    ? analyticsResult.value : null;
   const [linkCode, setLinkCode] = useState('');
   const [linkError, setLinkError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -92,39 +102,42 @@ export default function ParentDashboard() {
   }, [token]);
 
   useEffect(() => {
-    if (selectedChild) {
-      fetchChildProgress(selectedChild.id);
-      fetchChildAnalytics(selectedChild.id);
-    }
+    if (!selectedChild) return;
+    const request = new AbortController();
+    void fetchChildProgress(selectedChild.id, request.signal);
+    void fetchChildAnalytics(selectedChild.id, request.signal);
+    return () => request.abort();
   }, [selectedChild, token]);
 
-  async function fetchChildProgress(childId: number) {
+  async function fetchChildProgress(childId: number, signal: AbortSignal) {
     try {
       const res = await fetch(`/api/parent/children/${childId}/progress`, {
+        signal,
         headers: { Authorization: `Bearer ${token}` },
       });
 
       if (res.ok) {
         const data = await res.json();
-        setChildProgress(data.summary);
+        if (!signal.aborted) setProgressResult({ childId, token, value: data.summary });
       }
     } catch (error) {
-      console.error('Failed to fetch child progress:', error);
+      if (!signal.aborted) console.error('Failed to fetch child progress:', error);
     }
   }
 
-  async function fetchChildAnalytics(childId: number) {
+  async function fetchChildAnalytics(childId: number, signal: AbortSignal) {
     try {
       const res = await fetch(`/api/parent/children/${childId}/analytics`, {
+        signal,
         headers: { Authorization: `Bearer ${token}` },
       });
 
       if (res.ok) {
         const data = await res.json();
-        setAnalytics(data);
+        if (!signal.aborted) setAnalyticsResult({ childId, token, value: data });
       }
     } catch (error) {
-      console.error('Failed to fetch child analytics:', error);
+      if (!signal.aborted) console.error('Failed to fetch child analytics:', error);
     }
   }
 
