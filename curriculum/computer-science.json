@@ -100,6 +100,16 @@
       "description": "Hierarchical and networked data structures. Binary trees, traversals, and graph basics.",
       "prerequisites": ["cs-recursion", "cs-dictionaries"],
       "level": 12
+    },
+    {
+      "id": "cs-function-test-cases",
+      "name": "Function Test Cases",
+      "description": "Turn a small function specification into input and expected-output cases, including an ordinary case and a boundary case. Compare actual and expected results and distinguish a failing test from a wrong expectation.",
+      "prerequisites": [
+        "cs-functions",
+        "cs-debugging"
+      ],
+      "level": 9
     }
   ]
 }
