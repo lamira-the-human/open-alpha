@@ -27,6 +27,7 @@ export default function Fractions() {
   const [firstTry, setFirstTry] = useState<boolean[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadAttempts, setLoadAttempts] = useState(0);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -34,19 +35,21 @@ export default function Fractions() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setError('');
     fetch('/api/fractions/practice', { signal: controller.signal })
       .then(async response => {
-        if (!response.ok) throw new Error('Could not load practice. Please reload this page.');
+        if (!response.ok) throw new Error('Could not load practice. Try again.');
         const data = await response.json();
-        if (!Array.isArray(data.questions) || data.questions.length !== 3) throw new Error('Practice is unavailable. Please reload this page.');
-        setQuestions(data.questions);
+        if (!Array.isArray(data.questions) || data.questions.length !== 3) throw new Error('Practice is unavailable. Try again.');
+        if (!controller.signal.aborted) setQuestions(data.questions);
       })
       .catch(failure => {
         if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Could not load practice.');
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [loadAttempts]);
 
   useEffect(() => {
     heading.current?.focus();
@@ -119,7 +122,14 @@ export default function Fractions() {
             </ol>
             <p>Best if you already know multiplication and division through 12. No timer, account, or score to protect.</p>
             {loading && <p role="status">Loading your practice…</p>}
-            {error && <p role="alert" className="fraction-error">{error}</p>}
+            {error && !loading && (
+              <>
+                <p role="alert" className="fraction-error">{error}</p>
+                <button type="button" className="fraction-text-button" onClick={() => setLoadAttempts(attempts => attempts + 1)}>
+                  Try loading practice again
+                </button>
+              </>
+            )}
             <button className="btn btn-primary" disabled={loading || questions.length !== 3} onClick={() => setStage('teach')}>Let’s make it click</button>
             <p className="fraction-note">Guided practice, not a test. Progress stays on this page and resets when you reload.</p>
           </section>
