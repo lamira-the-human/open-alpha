@@ -160,31 +160,37 @@ export default function Learn() {
       setShowIntro(true);
       setGeneratingLesson(true);
 
-      fetch(`/api/curriculum/lesson?subject=${subject}&concept=${selectedConcept.id}`)
-        .then(res => res.json())
+      const request = new AbortController();
+      const params = new URLSearchParams({ subject: subject || '', concept: selectedConcept.id });
+      fetch(`/api/curriculum/lesson?${params}`, { signal: request.signal })
+        .then(res => {
+          if (!res.ok) throw new Error('Could not generate lesson');
+          return res.json();
+        })
         .then(data => {
-          if (data.lesson) {
-            // Merge the generated lesson content onto the concept
-            const enriched: Concept = {
-              ...selectedConcept,
-              objective: data.lesson.objective,
-              explanation: data.lesson.explanation,
-              alternateExplanations: data.lesson.alternateExplanations,
-              workedExamples: data.lesson.workedExamples,
-              whyItMatters: data.lesson.whyItMatters,
-            };
-            setSelectedConcept(enriched);
-            setConcepts(prev => prev.map(c => c.id === enriched.id ? enriched : c));
-          }
+          if (request.signal.aborted) return;
+          if (!data.lesson) throw new Error('No lesson received');
+
+          const enriched: Concept = {
+            ...selectedConcept,
+            objective: data.lesson.objective,
+            explanation: data.lesson.explanation,
+            alternateExplanations: data.lesson.alternateExplanations,
+            workedExamples: data.lesson.workedExamples,
+            whyItMatters: data.lesson.whyItMatters,
+          };
+          setSelectedConcept(current => current?.id === enriched.id ? enriched : current);
+          setConcepts(prev => prev.map(c => c.id === enriched.id ? enriched : c));
         })
         .catch(err => {
+          if (request.signal.aborted) return;
           console.error('Lesson generation failed:', err);
-          // Fall back to tutor chat
           setShowIntro(false);
         })
         .finally(() => {
-          setGeneratingLesson(false);
+          if (!request.signal.aborted) setGeneratingLesson(false);
         });
+      return () => request.abort();
     }
   }, [selectedConcept?.id]);
 
