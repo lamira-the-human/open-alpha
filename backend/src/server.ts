@@ -19,18 +19,28 @@ const PORT = process.env.PORT || 3001;
 
 // Middleware
 app.use(cors());
-app.use(express.json());
 
 // Health check
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-app.all('/api/fractions/practice', async (req, res, next) => {
+// Let the shared practice handler parse the original JSON. Express's global
+// parser would otherwise discard its formatting and return unrelated errors.
+const fractionPath = '/api/fractions/practice';
+const fractionBodyError: express.ErrorRequestHandler = (error, _req, res, next) => {
+  if (error.type === 'entity.too.large') {
+    res.status(413).json({ error: 'Request too large' });
+    return;
+  }
+  next(error);
+};
+app.post(fractionPath, express.raw({ type: () => true, limit: 1024 }), fractionBodyError);
+app.all(fractionPath, async (req, res, next) => {
   try {
     const response = await handleFractionPractice(new Request('http://localhost/api/fractions/practice', {
       method: req.method,
-      ...(req.method !== 'GET' && req.method !== 'HEAD' ? { body: JSON.stringify(req.body) } : {}),
+      ...(Buffer.isBuffer(req.body) ? { body: req.body.toString('utf8') } : {}),
     }));
     response.headers.forEach((value, name) => res.setHeader(name, value));
     res.status(response.status).send(await response.text());
@@ -38,6 +48,8 @@ app.all('/api/fractions/practice', async (req, res, next) => {
     next(error);
   }
 });
+
+app.use(express.json());
 
 // API Routes
 app.use('/api/auth', authRoutes);
